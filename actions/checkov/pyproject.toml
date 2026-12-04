@@ -11,7 +11,7 @@ version = "0"
 # fits, the runners have a newer one.
 requires-python = ">=3.11.5"
 dependencies = [
-    "checkov>=3.4.3",
+    "checkov>=3.4.12",
 ]
 
 [tool.uv]
