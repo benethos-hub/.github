@@ -6,11 +6,11 @@ Open-source projects in AI, agents and software architecture. The tools here con
 
 ### <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/brand/icon.svg" alt="" height="28" align="absmiddle"> [mailbox](https://github.com/benethos-hub/mailbox)
 
-Self-hosted REST API and web UI for all your mailboxes, whether IMAP, JMAP, POP3, Gmail, Microsoft 365 or Outlook.com. Scripts, AI assistants and small AI agents work with your mail through this one service, each within the accounts, rights, folders and send limits its token grants. Change feed, signed webhooks and an audit included. Five packages:
+The mail client for AI agents and automations. A self-hosted REST API and web UI for all your mailboxes, whether IMAP, JMAP, POP3, Gmail, Microsoft 365 or Outlook.com. AI assistants such as Claude, the project's own agents and your scripts and tools work with your mail through this one service, each within the accounts, rights, folders and send limits its token grants. Change feed, signed webhooks, an outbox for sending later and an audit included. Five packages:
 
 - [mailbox-service](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-service#readme): the REST API and web UI that hold the connections to all accounts.
-- [mailbox-agents](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-agents#readme): small agents that work on a mailbox continuously, one narrow question and one reversible action each.
-- [mailbox-mcp](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-mcp#readme): the MCP server that opens your mailboxes to Claude and other AI assistants.
+- [mailbox-agents](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-agents#readme): small AI agents that work on a mailbox continuously. They mark invoices, inquiries and mail awaiting a reply, sum up and file mail, and draft forwards by keyword, each deciding one narrow question.
+- [mailbox-mcp](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-mcp#readme): the MCP server that gives Claude and other AI assistants your mailboxes, also as a Claude Desktop extension.
 - [mailbox-client](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-client#readme): the Python client of the REST API, async and sync.
 - [mailbox-common](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-common#readme): what the service, the MCP server and the agents share.
 
