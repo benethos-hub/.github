@@ -20,7 +20,8 @@ of that environment, and this turns the outcomes into the artifact
 
 ``index.py name`` prints the name of the project in pyproject.toml, for a
 caller that names no package. ``index.py write`` reads PACKAGE, INSTALL_EXIT,
-FREEZE and SHOW (the output of uv pip freeze and uv pip show), CHECK and
+FREEZE and SHOW (the output of uv pip freeze and uv pip show), CHECK (the
+check as the issue shows it, without the folder of the environment) and
 CHECK_EXIT (empty when no check ran), RATE_LIMIT_EXIT and FINDINGS. Only names,
 versions and the result of a step go in, the issues are public. Standard
 library only.
@@ -94,6 +95,16 @@ class Outcome:
     checked: int
 
 
+_INTERPRETER = re.compile(r"\$\{FRESHNESS_PYTHON\}|\$FRESHNESS_PYTHON(?![A-Za-z0-9_])")
+
+
+def readable(check: str) -> str:
+    """The check as a person reads it: ``python`` for the interpreter of the
+    environment, which the check names as ``$FRESHNESS_PYTHON``. It still runs
+    as the caller wrote it, only the issue shows this."""
+    return _INTERPRETER.sub("python", check)
+
+
 def _with(versions: dict[str, str], names: tuple[str, ...]) -> str:
     parts = [f"{name} {versions[name]}" for name in sorted(names) if name in versions]
     return ", ".join(parts)
@@ -145,7 +156,7 @@ def outcome(
         f"{installed} fails its check, the installation itself worked. A user "
         "who installs it today gets these versions:",
         "",
-        f"- Check: `{check}`, exit code {check_exit}",
+        f"- Check: `{readable(check)}`, exit code {check_exit}",
         "",
         *_resolved_table(package, versions),
     ]
