@@ -83,7 +83,10 @@ runs:
         uv pip install --python "$venv" "$package" || install_exit=$?
         echo "::endgroup::"
 
+        # The issue shows the check without the folder of the environment,
+        # which is a path of the runner. It runs as given.
         check="$CHECK"
+        shown="$CHECK"
         check_exit=""
         if [ "$install_exit" = 0 ]; then
           uv pip freeze --python "$venv" > "$WORK/freeze.txt"
@@ -93,8 +96,10 @@ runs:
           if [ -z "$check" ]; then
             if [ -x "$venv/bin/$package" ]; then
               check="\"$venv/bin/$package\" --version"
+              shown="$package --version"
             else
               check="\"$venv/bin/python\" -c \"import importlib.metadata as m; print(m.version('$package'))\""
+              shown="python -c \"import importlib.metadata as m; print(m.version('$package'))\""
             fi
           fi
           echo "::group::Check: $check"
@@ -106,6 +111,6 @@ runs:
           echo "::endgroup::"
         fi
 
-        export PACKAGE="$package" INSTALL_EXIT="$install_exit" CHECK="$check" CHECK_EXIT="$check_exit"
+        export PACKAGE="$package" INSTALL_EXIT="$install_exit" CHECK="$shown" CHECK_EXIT="$check_exit"
         export FREEZE="$WORK/freeze.txt" SHOW="$WORK/show.txt"
         uv run --no-project --python ">=3.11" "$GITHUB_ACTION_PATH/index.py" write

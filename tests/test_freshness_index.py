@@ -7,6 +7,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -118,9 +119,24 @@ def test_a_failed_check_is_a_section_with_the_resolved_packages():
     assert found.result == "ok"
     assert found.summary == ""
     assert "`benethos-example` 0.12.0 from the index fails its check" in found.section
-    assert "- Check: `$FRESHNESS_PYTHON tests/smoke.py`, exit code 1" in found.section
+    assert "- Check: `python tests/smoke.py`, exit code 1" in found.section
+    assert "FRESHNESS_PYTHON" not in found.section
     assert "| `pandas` | 3.1.1 |" in found.section
     assert "benethos-example` | 0.12.0" not in found.section
+
+
+@pytest.mark.parametrize(
+    ("check", "shown"),
+    [
+        ("$FRESHNESS_PYTHON tests/smoke.py", "python tests/smoke.py"),
+        ("${FRESHNESS_PYTHON} -m smoke", "python -m smoke"),
+        ('"$FRESHNESS_PYTHON" tests/smoke.py', '"python" tests/smoke.py'),
+        ("$FRESHNESS_PACKAGE --version", "$FRESHNESS_PACKAGE --version"),
+        ("$FRESHNESS_PYTHONPATH x", "$FRESHNESS_PYTHONPATH x"),
+    ],
+)
+def test_the_issue_shows_the_interpreter_as_python(check, shown):
+    assert index.readable(check) == shown
 
 
 def test_without_a_check_the_installation_alone_is_the_summary():
@@ -223,6 +239,8 @@ def test_the_action_installs_into_a_fresh_environment_and_hands_it_to_the_check(
     assert 'uv pip show --python "$venv" "$package"' in script
     assert 'if [ -x "$venv/bin/$package" ]; then' in script
     assert 'check="\\"$venv/bin/$package\\" --version"' in script
+    assert 'shown="$package --version"' in script
+    assert 'CHECK="$shown"' in script
     assert "import importlib.metadata as m; print(m.version('$package'))" in script
     assert 'export FRESHNESS_PACKAGE="$package"' in script
     assert 'export FRESHNESS_PYTHON="$venv/bin/python"' in script
@@ -237,3 +255,94 @@ def test_the_action_installs_into_a_fresh_environment_and_hands_it_to_the_check(
         "FINDINGS",
         "WORK",
     }
+
+
+# --- the step in bash ---------------------------------------------------------
+
+# uv as the step calls it: a fresh environment whose interpreter and console
+# script fail, so every check ends in section.md, and index.py run for real.
+FAKE_UV = """#!/bin/bash
+set -eu
+case "$1 ${2:-}" in
+  "venv "*)
+    venv="${!#}"
+    mkdir -p "$venv/bin"
+    printf '#!/bin/sh\\nexit 1\\n' > "$venv/bin/python"
+    chmod +x "$venv/bin/python"
+    if [ -n "$CONSOLE_SCRIPT" ]; then
+      cp "$venv/bin/python" "$venv/bin/$CONSOLE_SCRIPT"
+    fi
+    ;;
+  "pip install") ;;
+  "pip freeze") cat "$FAKE_FREEZE" ;;
+  "pip show") cat "$FAKE_SHOW" ;;
+  "run "*) shift 4; exec "$REAL_PYTHON" "$@" ;;
+  *) echo "unexpected: uv $*" >&2; exit 9 ;;
+esac
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash")
+@pytest.mark.parametrize(
+    ("check", "console_script", "shown"),
+    [
+        (
+            "$FRESHNESS_PYTHON tests/installed_check.py",
+            "",
+            "python tests/installed_check.py",
+        ),
+        (
+            "${FRESHNESS_PYTHON} tests/installed_check.py",
+            "",
+            "python tests/installed_check.py",
+        ),
+        ("", "benethos-example", "benethos-example --version"),
+        (
+            "",
+            "",
+            'python -c "import importlib.metadata as m; '
+            "print(m.version('benethos-example'))\"",
+        ),
+    ],
+)
+def test_the_issue_shows_the_check_without_the_folder_of_the_environment(
+    tmp_path, check, console_script, shown
+):
+    """The check runs as given, with the interpreter of the environment, and
+    the issue shows it as a person reads it, with no path of the runner."""
+    (run,) = [s for s in ACTION["runs"]["steps"] if "run" in s]
+    script = tmp_path / "step.sh"
+    script.write_text(run["run"])
+    bin_folder = tmp_path / "bin"
+    bin_folder.mkdir()
+    uv = bin_folder / "uv"
+    uv.write_text(FAKE_UV)
+    uv.chmod(uv.stat().st_mode | stat.S_IEXEC)
+    (tmp_path / "freeze.txt").write_text(FREEZE, "utf-8")
+    (tmp_path / "show.txt").write_text(SHOW, "utf-8")
+    work = tmp_path / "work"
+    done = subprocess.run(
+        ["bash", str(script)],
+        cwd=tmp_path,
+        env={
+            "PATH": f"{bin_folder}:/usr/bin:/bin",
+            "GITHUB_ACTION_PATH": str(FOLDER),
+            "PACKAGE": "benethos-example",
+            "CHECK": check,
+            "RATE_LIMIT_EXIT": "3",
+            "PYTHON": "",
+            "FINDINGS": str(tmp_path / "out"),
+            "WORK": str(work),
+            "CONSOLE_SCRIPT": console_script,
+            "FAKE_FREEZE": str(tmp_path / "freeze.txt"),
+            "FAKE_SHOW": str(tmp_path / "show.txt"),
+            "REAL_PYTHON": sys.executable,
+        },
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    section = (tmp_path / "out" / "section.md").read_text("utf-8")
+    assert f"- Check: `{shown}`, exit code 1" in section
+    assert str(work) not in section
+    assert "FRESHNESS_" not in section
