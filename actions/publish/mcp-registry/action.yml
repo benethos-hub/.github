@@ -64,8 +64,8 @@ runs:
     - name: Install mcp-publisher
       shell: bash
       env:
-        MCP_PUBLISHER_VERSION: v1.8.40
-        MCP_PUBLISHER_SHA256: aa4fa3c2c7c29013e332b3d965e149ad77433bfb7d1c929236eca6220462b475
+        MCP_PUBLISHER_VERSION: v1.8.41
+        MCP_PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
         PUBLISHER_DIR: ${{ runner.temp }}/mcp-publisher
       run: |
         set -euo pipefail
