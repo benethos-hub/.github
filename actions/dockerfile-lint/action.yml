@@ -99,8 +99,8 @@ runs:
     - name: Install hadolint
       shell: bash
       env:
-        HADOLINT_VERSION: v2.17.0
-        HADOLINT_SHA256: f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3
+        HADOLINT_VERSION: v2.19.0
+        HADOLINT_SHA256: be87c92c3ffa61ebaaa241784b133250fdc024f3c15c3b86a02137d967af599c
         HADOLINT_DIR: ${{ runner.temp }}/hadolint
       run: |
         set -euo pipefail
