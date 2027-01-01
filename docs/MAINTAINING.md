@@ -10,6 +10,7 @@ Some actions call others here at `main` as well: the three publishing
 actions call `release/tag-matches-version`,
 `python-release-ci-passed.yml` calls `release/ci-passed` and
 `python-dependency-audit.yml`, the audits call `python/pip-audit`,
+`node-dependency-audit.yml` calls `node/freshness-audit`,
 `python-tests.yml` calls `coverage-badge`, `brand.yml` calls
 `brand/assets`, `codeql.yml` calls `codeql`, `dockerfile-lint.yml`,
 `trivy-config.yml` and `checkov.yml` call `dockerfile-lint`,
@@ -43,10 +44,12 @@ them. Its `codeql` job calls `codeql.yml` the same way, with the
 security and the quality queries, and `codeql-weekly.yml` runs that
 analysis every Monday at 5:00 UTC. The repository therefore runs the
 advanced setup of code scanning, not the default setup, see
-[CodeQL](CODEQL.md). A job of its own checks the lockfiles of the
-actions. Ruff, pytest, pytest-cov, PyYAML and Mypy come from `uv.lock`,
-and their settings from `pyproject.toml`. The coverage covers the
-scripts the actions and workflows run.
+[CodeQL](CODEQL.md). `node-checks.yml` and `node-dependency-audit.yml`
+run on a small npm project in `tests/fixtures/node-project`. A job of
+its own checks the lockfiles of the actions. Ruff, pytest, pytest-cov,
+PyYAML and Mypy come from `uv.lock`, and their settings from
+`pyproject.toml`. The coverage covers the scripts the actions and
+workflows run.
 
 The branch protection of `main` in this repository requires these
 checks. It binds admins as well, so every change reaches `main` through
@@ -64,8 +67,9 @@ workflow. A change to either, or to the Python versions of
 `python-tests.yml`, changes the names, and the branch protection has to
 follow in the same step. Otherwise it waits for a check that never
 comes. `coverage-badge / Coverage badge` runs on a push only and is not
-required. The other settings of this repository are those of every
-repository, see [Repository settings](REPOSITORY-SETTINGS.md).
+required, and neither are the checks of the two npm workflows. The other
+settings of this repository are those of every repository, see
+[Repository settings](REPOSITORY-SETTINGS.md).
 
 ## uv in the actions
 

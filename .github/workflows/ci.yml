@@ -33,6 +33,20 @@ jobs:
   audit:
     uses: ./.github/workflows/python-dependency-audit.yml
 
+  # This repository has no npm project of its own to check, so the workflows
+  # for one run on a small one in tests/fixtures.
+  node-checks:
+    uses: ./.github/workflows/node-checks.yml
+    with:
+      directory: tests/fixtures/node-project
+      node-versions: '["24", "26"]'
+      scripts: installed repository
+
+  node-audit:
+    uses: ./.github/workflows/node-dependency-audit.yml
+    with:
+      directory: tests/fixtures/node-project
+
   # The badge in the README shows the coverage of main, so it is written on
   # a push only. ci.yml runs on pushes to main alone.
   coverage-badge:
