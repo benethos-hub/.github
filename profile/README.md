@@ -26,6 +26,10 @@ Unofficial MCP server for Yahoo Finance data via yfinance. Read-only, with price
 
 Skills for AI agents, written to the open Agent Skills standard and ordered by category. Where a skill needs live data, it works together with an MCP server such as the ones above.
 
+### <img src="https://raw.githubusercontent.com/benethos-hub/officina/main/assets/brand/icon.svg" alt="" height="28" align="absmiddle"> [officina](https://github.com/benethos-hub/officina)
+
+A self-hosted team of AI agents that runs whole digital projects, in IT and beyond. You set the goal, the agents plan and do the work together, and the decisions stay with you.
+
 ## Contributing
 
 Issues and pull requests are welcome. For larger changes, please open an issue first so we can agree on the approach.
