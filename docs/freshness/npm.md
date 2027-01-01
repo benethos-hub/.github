@@ -97,3 +97,7 @@ that cannot be reached, a rate limit or a 5xx is `inconclusive` and
 leaves no `findings.jsonl`, so the run cannot close the issue. A
 vulnerability is a finding, not a failure. A missing lockfile or one
 without a `packages` key, which is lockfile version 1, fails the action.
+
+To stop a pull request at a known vulnerability, call
+`node-dependency-audit.yml` from the `ci.yml`, see [A project with
+npm](../CI.md#a-project-with-npm). It asks through `freshness-audit`.

@@ -24,7 +24,7 @@ page.
 
 | Document | What it covers |
 | --- | --- |
-| [CI.md](CI.md) | The `ci.yml` of a project, the reusable workflows and the names of their checks. |
+| [CI.md](CI.md) | The `ci.yml` of a project, in Python or with npm, the reusable workflows and the names of their checks. |
 | [CODEQL.md](CODEQL.md) | The CodeQL analysis with the security and the quality queries, as a job of the CI and on a schedule, and the setting a repository changes for it. |
 | [DOCKERFILE-CHECKS.md](DOCKERFILE-CHECKS.md) | hadolint, Trivy and Checkov over the Dockerfiles of a repository, each as a job of the CI with its findings in code scanning, and the shared SARIF report any scanner can use. |
 | [BADGES.md](BADGES.md) | The badge rows of every README, their colours and logos, and the coverage badge. |

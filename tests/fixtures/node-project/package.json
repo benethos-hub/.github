@@ -1,0 +1,12 @@
+{
+  "name": "node-project",
+  "private": true,
+  "description": "A small project for node-checks.yml and node-dependency-audit.yml, which ci.yml runs on it.",
+  "scripts": {
+    "installed": "semver 1.2.3",
+    "repository": "node -e \"require('fs').accessSync('../../../pyproject.toml')\""
+  },
+  "devDependencies": {
+    "semver": "^7.8.6"
+  }
+}

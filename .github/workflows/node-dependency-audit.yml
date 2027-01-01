@@ -1,0 +1,74 @@
+name: Node dependency audit
+
+# Reusable check that no package in a package-lock.json has a known
+# vulnerability, the npm side of python-dependency-audit.yml. Call it from a
+# repository's CI with:
+#
+#   web-audit:
+#     uses: benethos-hub/.github/.github/workflows/node-dependency-audit.yml@main
+#     with:
+#       directory: packages/frontend
+#
+# Every version pinned in the lockfile is checked, development packages
+# included, at every severity. Nothing is installed and no code of a package
+# runs. The freshness report asks through the same action, so the two judge
+# alike. A vulnerability without a fix yet can be waived per repository, by
+# its ID, until a fixed version exists:
+#
+#   web-audit:
+#     uses: benethos-hub/.github/.github/workflows/node-dependency-audit.yml@main
+#     with:
+#       directory: packages/frontend
+#       ignore-vulns: GHSA-xxxx-xxxx-xxxx
+
+on:
+  workflow_call:
+    inputs:
+      directory:
+        description: The folder with the package-lock.json, relative to the repository.
+        type: string
+        default: "."
+      ignore-vulns:
+        description: Vulnerability IDs to waive, separated by spaces.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The action leaves its findings in a folder and passes either way. A
+      # missing or unreadable lockfile fails it.
+      - name: Ask npm what is known against the lockfile
+        uses: benethos-hub/.github/actions/node/freshness-audit@main
+        with:
+          findings: ${{ runner.temp }}/node-audit
+          directory: ${{ inputs.directory }}
+          ignore-vulns: ${{ inputs.ignore-vulns }}
+
+      # An audit npm did not answer proves nothing, so it fails as well.
+      - name: No known vulnerability
+        env:
+          FINDINGS: ${{ runner.temp }}/node-audit
+        run: |
+          set -euo pipefail
+          if ! jq -e '.result == "ok"' "$FINDINGS/status.json" > /dev/null; then
+            reason=$(jq -r '.summary // empty' "$FINDINGS/status.json" || true)
+            echo "::error::${reason:-The audit left no result.} Nothing was audited, run the job again."
+            exit 1
+          fi
+          jq -r '"::error file=\(.where[0])::\(.name) \(.current) has the known vulnerability \(.vulnerability)"
+            + (if .fix then ", fixed in \(.fix | join(", "))" else "" end)' "$FINDINGS/findings.jsonl"
+          if [ -s "$FINDINGS/findings.jsonl" ]; then
+            exit 1
+          fi
+          echo "$(jq -r .checked "$FINDINGS/status.json") pinned versions, no known vulnerability."

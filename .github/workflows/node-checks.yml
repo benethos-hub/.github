@@ -1,0 +1,105 @@
+name: Node checks
+
+# Reusable checks of a project managed with npm: package-lock.json is in step
+# with package.json, and every script of package.json named in scripts
+# passes. The tools and their settings come from the project, this only runs
+# its scripts. Call it from a repository's CI with:
+#
+#   web:
+#     uses: benethos-hub/.github/.github/workflows/node-checks.yml@main
+#     with:
+#       directory: packages/frontend
+#       node-versions: '["26"]'
+#       scripts: lint typecheck test build
+#
+# The checks are named after the calling job, web / Node 26. A project that
+# lints on one version and tests on several calls it twice, each call with
+# scripts and versions of its own:
+#
+#   web-lint:
+#     uses: benethos-hub/.github/.github/workflows/node-checks.yml@main
+#     with:
+#       scripts: lint typecheck build
+#   web-test:
+#     uses: benethos-hub/.github/.github/workflows/node-checks.yml@main
+#     with:
+#       node-versions: '["22", "24", "26"]'
+#       scripts: test
+
+on:
+  workflow_call:
+    inputs:
+      directory:
+        description: The folder with the package.json and the package-lock.json, relative to the repository.
+        type: string
+        default: "."
+      node-versions:
+        description: Node versions to check on, as a JSON list.
+        type: string
+        default: '["26"]'
+      scripts:
+        description: The scripts of package.json to run, in this order, separated by spaces. Each one runs, also after one that failed, and a script package.json does not have counts as failed.
+        type: string
+        default: lint typecheck test build
+      timeout-minutes:
+        description: Time limit per job.
+        type: number
+        default: 15
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ${{ fromJSON(inputs.node-versions) }}
+    steps:
+      # The whole repository, because a script may read a file outside its own
+      # folder. The install scripts of the packages run in this job, so the
+      # token does not stay in the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The cache holds the downloaded packages, under a key made from the
+      # lockfile. Jobs with the same lockfile share it, and it holds the same
+      # for each of them, so it does not matter which one saves it.
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.directory }}/package-lock.json
+
+      # npm ci refuses a package-lock.json that does not match package.json.
+      - name: Install dependencies (locked)
+        working-directory: ${{ inputs.directory }}
+        run: npm ci --no-audit --no-fund
+
+      - name: Run the scripts
+        working-directory: ${{ inputs.directory }}
+        env:
+          SCRIPTS: ${{ inputs.scripts }}
+        run: |
+          set -ufo pipefail
+          failed=()
+          ran=0
+          for script in $SCRIPTS; do
+            ran=$((ran + 1))
+            echo "::group::npm run $script"
+            npm run "$script" || failed+=("$script")
+            echo "::endgroup::"
+          done
+          if [ "$ran" = 0 ]; then
+            echo "::error::No script is named, so nothing was checked."
+            exit 1
+          fi
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Failed: ${failed[*]}"
+            exit 1
+          fi

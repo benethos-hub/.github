@@ -39,9 +39,10 @@ everywhere on the next run.
 
 Workflows have to live directly in `.github/workflows`, because GitHub
 ignores subfolders there, so the ones for Python projects start with
-`python-`. Actions may live in subfolders. Each workflow and action
-names its call in its header comment, and each one that runs a script
-keeps that script next to it, tested in `tests/`.
+`python-` and the ones for npm projects with `node-`. Actions may live
+in subfolders. Each workflow and action names its call in its header
+comment, and each one that runs a script keeps that script next to it,
+tested in `tests/`.
 
 ## Documentation
 
@@ -50,8 +51,8 @@ keeps that script next to it, tested in `tests/`.
   a new repository everything the existing ones have, in order
 - [docs/REPOSITORY-SETTINGS.md](docs/REPOSITORY-SETTINGS.md): the
   settings in GitHub, from merging to Dependabot
-- [docs/CI.md](docs/CI.md): the `ci.yml` of a Python project, the
-  reusable workflows and the names of their checks
+- [docs/CI.md](docs/CI.md): the `ci.yml` of a Python project and of one
+  with npm, the reusable workflows and the names of their checks
 - [docs/CODEQL.md](docs/CODEQL.md): the CodeQL analysis as a job of the
   CI and on a schedule
 - [docs/DOCKERFILE-CHECKS.md](docs/DOCKERFILE-CHECKS.md): hadolint,

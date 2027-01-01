@@ -71,12 +71,14 @@ updates:
         update-types: ["minor", "patch"]
 
   # The Node tools, each locked in a package-lock.json. actions/publish/mcpb
-  # holds the Claude Desktop bundle packer and everything beneath it. Every
-  # folder with a package-lock.json needs to be listed here. A test in
-  # tests/ fails otherwise.
+  # holds the Claude Desktop bundle packer and everything beneath it, and
+  # tests/fixtures/node-project the project ci.yml tries the npm workflows
+  # on. Every folder with a package-lock.json needs to be listed here. A test
+  # in tests/ fails otherwise.
   - package-ecosystem: "npm"
     directories:
       - "/actions/publish/mcpb"
+      - "/tests/fixtures/node-project"
     schedule:
       interval: "daily"
     cooldown:
